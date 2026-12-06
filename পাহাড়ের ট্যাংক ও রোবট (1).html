@@ -1,0 +1,2562 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>পাহাড়ের ট্যাংক ও রোবট</title>
+    <style>
+        /* স্ক্রলিং, জুম এবং ব্রাউজার জেসচার নিয়ন্ত্রণ */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0f172a;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: #f8fafc;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        /* উপরের HUD */
+        .hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px 12px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud.show {
+            display: flex;
+        }
+
+        .hud-box {
+            background: rgba(15, 23, 42, 0.86);
+            border: 1.5px solid rgba(251, 191, 36, 0.45);
+            border-radius: 16px;
+            padding: 8px 11px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .armor-row {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            font-weight: 800;
+            color: #fbbf24;
+        }
+
+        .armor-track {
+            width: 96px;
+            height: 10px;
+            background: #1e293b;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid #475569;
+            padding: 1px;
+        }
+
+        .armor-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e);
+            border-radius: 999px;
+            transition: width 0.12s ease-out;
+        }
+
+        .meta-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 5px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .pill {
+            background: rgba(30, 41, 59, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            color: #e2e8f0;
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+
+        .pill.gold {
+            background: rgba(245, 158, 11, 0.2);
+            border-color: rgba(251, 191, 36, 0.6);
+            color: #fde047;
+        }
+
+        .dist-bar-wrap {
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #bae6fd;
+        }
+
+        .dist-track {
+            flex: 1;
+            min-width: 82px;
+            height: 7px;
+            background: #0b1120;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .dist-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #38bdf8, #4ade80);
+            transition: width 0.1s linear;
+        }
+
+        .hud-center {
+            text-align: center;
+        }
+
+        .level-tag {
+            font-size: 14px;
+            font-weight: 900;
+            color: #38bdf8;
+        }
+
+        .level-tag span {
+            color: #ffffff;
+        }
+
+        .milestone-banner {
+            display: none;
+            margin-top: 5px;
+            background: rgba(220, 38, 38, 0.95);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 999px;
+            border: 1px solid #fecaca;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.55);
+        }
+
+        .milestone-banner.show {
+            display: inline-block;
+        }
+
+        .hud-right {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            pointer-events: auto;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .score-box {
+            text-align: right;
+        }
+
+        .score-sub {
+            font-size: 10px;
+            color: #4ade80;
+            font-weight: 800;
+        }
+
+        .score-val {
+            font-size: 15px;
+            font-weight: 900;
+            color: #ffffff;
+            line-height: 1.1;
+        }
+
+        .top-btn {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1.5px solid #475569;
+            color: #f8fafc;
+            border-radius: 13px;
+            padding: 7px 9px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .top-btn.upgrade {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            border-color: #fde68a;
+            color: #0f172a;
+        }
+
+        .top-btn:active {
+            transform: scale(0.93);
+        }
+
+        /* নিচের কন্ট্রোল প্যাড (বামে বাম/ডান, ডানে ট্যাংক গোলা ও রোবট লেজার) */
+        .touch-pad {
+            position: fixed;
+            bottom: 14px;
+            left: 0;
+            width: 100%;
+            padding: 0 12px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .touch-pad.show {
+            display: flex;
+        }
+
+        .pad-group {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            pointer-events: auto;
+        }
+
+        .pad-btn {
+            border-radius: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.78);
+            color: #ffffff;
+            font-weight: 800;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+            touch-action: none;
+            transition: transform 0.06s ease;
+        }
+
+        .pad-btn.held, .pad-btn:active {
+            transform: scale(0.91);
+            filter: brightness(1.15);
+        }
+
+        .move-btn {
+            width: 64px;
+            height: 60px;
+            background: rgba(30, 41, 59, 0.88);
+            font-size: 12px;
+        }
+
+        .move-btn .arr {
+            font-size: 19px;
+            line-height: 1.05;
+        }
+
+        .tank-btn {
+            width: 74px;
+            height: 68px;
+            background: radial-gradient(circle at 30% 30%, #f59e0b, #b45309);
+            font-size: 11px;
+            text-align: center;
+            line-height: 1.15;
+        }
+
+        .robot-btn {
+            width: 74px;
+            height: 68px;
+            background: radial-gradient(circle at 30% 30%, #06b6d4, #0e7490);
+            font-size: 11px;
+            text-align: center;
+            line-height: 1.15;
+        }
+
+        .pad-ico {
+            font-size: 21px;
+            line-height: 1;
+            margin-bottom: 2px;
+        }
+
+        /* মোডাল / ওভারলে স্ক্রিন */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 13, 24, 0.72);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            z-index: 30;
+            touch-action: manipulation;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .panel {
+            background: rgba(15, 23, 42, 0.95);
+            border: 2px solid rgba(56, 189, 248, 0.55);
+            border-radius: 24px;
+            max-width: 490px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 20px 18px;
+            text-align: center;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+        }
+
+        .emblem-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .emblem {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: rgba(56, 189, 248, 0.16);
+            border: 1.5px solid rgba(56, 189, 248, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+        }
+
+        .panel-title {
+            font-size: 24px;
+            font-weight: 900;
+            color: #fbbf24;
+            margin-bottom: 6px;
+        }
+
+        .panel-desc {
+            font-size: 13px;
+            color: #e2e8f0;
+            line-height: 1.48;
+            margin-bottom: 12px;
+        }
+
+        .guide-list {
+            background: #0b1120;
+            border: 1px solid #1e293b;
+            border-radius: 15px;
+            padding: 11px 13px;
+            text-align: left;
+            font-size: 12px;
+            color: #cbd5e1;
+            line-height: 1.52;
+            margin-bottom: 14px;
+        }
+
+        .guide-list strong {
+            color: #38bdf8;
+        }
+
+        .guide-list .gold {
+            color: #fbbf24;
+        }
+
+        .primary-btn {
+            width: 100%;
+            padding: 13px 18px;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #0f172a;
+            font-size: 18px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #78350f;
+            touch-action: manipulation;
+        }
+
+        .primary-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #78350f;
+        }
+
+        .secondary-btn {
+            width: 100%;
+            margin-top: 8px;
+            padding: 11px 16px;
+            border: 1.5px solid #475569;
+            border-radius: 14px;
+            background: #1e293b;
+            color: #f8fafc;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        /* আপগ্রেড তালিকা */
+        .upg-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .wallet-badge {
+            background: rgba(245, 158, 11, 0.2);
+            border: 1px solid rgba(251, 191, 36, 0.55);
+            color: #fde047;
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .upg-items {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+            text-align: left;
+        }
+
+        .upg-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            background: #0b1120;
+            border: 1px solid #1e293b;
+            border-radius: 14px;
+            padding: 9px 11px;
+        }
+
+        .upg-name {
+            font-size: 13px;
+            font-weight: 800;
+            color: #f8fafc;
+        }
+
+        .upg-hint {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+
+        .buy-btn {
+            background: linear-gradient(135deg, #22c55e, #15803d);
+            border: 1px solid #86efac;
+            color: #ffffff;
+            border-radius: 12px;
+            padding: 8px 11px;
+            font-size: 12px;
+            font-weight: 900;
+            cursor: pointer;
+            white-space: nowrap;
+            touch-action: manipulation;
+        }
+
+        .buy-btn.repair {
+            background: linear-gradient(135deg, #0ea5e9, #0369a1);
+            border-color: #7dd3fc;
+        }
+
+        .buy-btn:disabled {
+            background: #1e293b;
+            border-color: #334155;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+            margin-bottom: 12px;
+        }
+
+        .stat-box {
+            background: #0b1120;
+            border: 1px solid #1e293b;
+            border-radius: 14px;
+            padding: 9px;
+        }
+
+        .stat-lbl {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .stat-num {
+            font-size: 21px;
+            font-weight: 900;
+            color: #fbbf24;
+            margin-top: 2px;
+        }
+
+        .stat-num.cyan {
+            color: #38bdf8;
+        }
+
+        @media (min-width: 640px) {
+            .armor-track { width: 135px; }
+            .panel-title { font-size: 28px; }
+            .move-btn { width: 72px; height: 64px; }
+            .tank-btn, .robot-btn { width: 84px; height: 70px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ২ডি যুদ্ধক্ষেত্র ক্যানভাস -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD বার -->
+    <div id="hud" class="hud">
+        <div class="hud-box">
+            <div class="armor-row">
+                <span>🛡️ বর্ম:</span>
+                <div class="armor-track">
+                    <div id="armorFill" class="armor-fill"></div>
+                </div>
+                <span id="armorText">১০০%</span>
+            </div>
+            <div class="meta-pills">
+                <span class="pill">🚜 ট্যাংক: <span id="tankCountText">০/১০</span></span>
+                <span class="pill">✈️ বিমান: <span id="jetCountText">০/১০</span></span>
+                <span class="pill gold">🪙 <span id="tokenCountText">০</span></span>
+            </div>
+            <div class="dist-bar-wrap">
+                <span>🛣️ <strong id="distLabel">০/২০০০ মি.</strong></span>
+                <div class="dist-track">
+                    <div id="distFill" class="dist-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="hud-center">
+            <div class="hud-box level-tag">
+                লেভেল: <span id="levelText">১</span>
+            </div>
+            <div id="milestoneBanner" class="milestone-banner">⚠️ বস ট্যাংক ও ভারী বোমারু বিমান আসছে!</div>
+        </div>
+
+        <div class="hud-right">
+            <div class="hud-box score-box">
+                <div class="score-sub">স্কোর</div>
+                <div id="scoreText" class="score-val">০</div>
+            </div>
+            <button id="openUpgradeBtn" type="button" class="top-btn upgrade">🛠️ আপগ্রেড</button>
+            <button id="pauseBtn" type="button" class="top-btn" title="পজ">⏸️</button>
+            <button id="muteBtn" type="button" class="top-btn" title="শব্দ">🔊</button>
+        </div>
+    </div>
+
+    <!-- নিচের মোবাইল/টাচ কন্ট্রোল -->
+    <div id="touchPad" class="touch-pad">
+        <div class="pad-group">
+            <button id="btnMoveLeft" type="button" class="pad-btn move-btn">
+                <span class="arr">◀</span>
+                <span>বাম</span>
+            </button>
+            <button id="btnMoveRight" type="button" class="pad-btn move-btn">
+                <span class="arr">▶</span>
+                <span>ডান</span>
+            </button>
+        </div>
+
+        <div class="pad-group">
+            <button id="btnFireTank" type="button" class="pad-btn tank-btn">
+                <span class="pad-ico">💥</span>
+                <span>ট্যাংক গোলা</span>
+            </button>
+            <button id="btnFireRobot" type="button" class="pad-btn robot-btn">
+                <span class="pad-ico">🤖</span>
+                <span>রোবট লেজার</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- শুরু করার ওভারলে -->
+    <div id="startOverlay" class="overlay">
+        <div class="panel">
+            <div class="emblem-row">
+                <div class="emblem">🚜</div>
+                <div class="emblem">🤖</div>
+                <div class="emblem">🪙</div>
+            </div>
+            <h1 class="panel-title">পাহাড়ের ট্যাংক ও রোবট</h1>
+            <p class="panel-desc">
+                উঁচু-নিচু দীর্ঘ পাহাড়ি পথে আপনার <strong class="gold">ট্যাংক</strong> চালিয়ে সামনের শত্রু ট্যাংক ধ্বংস করুন এবং উপরে ভেসে থাকা <strong style="color:#38bdf8;">ছোট্ট রোবট</strong> দিয়ে আকাশের যুদ্ধবিমানগুলোকে লেজার মেরে নামান!
+            </p>
+            <div class="guide-list">
+                <div>📱 <strong>মোবাইল:</strong> <strong>বাম / ডান</strong> চেপে ট্যাংক চালান (আঙুল তুললেই সাথে সাথে থেমে যাবে)। <strong>ট্যাংক গোলা</strong> দিয়ে সামনের ট্যাংক এবং <strong>রোবট লেজার</strong> বা আকাশে ট্যাপ করে যুদ্ধবিমান ধ্বংস করুন।</div>
+                <div style="margin-top: 5px;">💻 <strong>কীবোর্ড:</strong> <strong>A / D</strong> বা <strong>বাম / ডান Arrow</strong> দিয়ে চলাচল, <strong>Space / Up / W</strong> দিয়ে ট্যাংক গোলা, <strong>F / Shift / আকাশে ক্লিক</strong> দিয়ে রোবট লেজার, <strong>U</strong> দিয়ে আপগ্রেড এবং <strong>P / Esc</strong> দিয়ে পজ।</div>
+                <div style="margin-top: 5px;">🪙 <strong>টোকেন ও আপগ্রেড:</strong> রাস্তায় ও শত্রু ধ্বংসে পাওয়া টোকেন দিয়ে <strong>🛠️ আপগ্রেড</strong> থেকে কামান, বর্ম, রোবট লেজার ও চুম্বক আপগ্রেড করুন।</div>
+            </div>
+            <button id="startBtn" type="button" class="primary-btn">খেলা শুরু করুন</button>
+        </div>
+    </div>
+
+    <!-- আপগ্রেড ড্রয়ার / মোডাল -->
+    <div id="upgradeOverlay" class="overlay hidden">
+        <div class="panel" style="border-color: rgba(251, 191, 36, 0.65);">
+            <div class="upg-top">
+                <div style="text-align: left;">
+                    <div class="panel-title" style="font-size: 20px; margin-bottom: 2px;">🛠️ আপগ্রেড ও মেরামত</div>
+                    <div style="font-size: 11px; color: #94a3b8;">টোকেন খরচ করে ট্যাংক ও রোবট শক্তিশালী করুন</div>
+                </div>
+                <div class="wallet-badge">🪙 <span id="upgWallet">০</span></div>
+            </div>
+
+            <div class="upg-items">
+                <div class="upg-card">
+                    <div>
+                        <div class="upg-name">💥 ট্যাংক কামান (Lv. <span id="lvCannon">১</span>)</div>
+                        <div class="upg-hint">গোলার ক্ষতি ও ছোড়ার গতি বৃদ্ধি</div>
+                    </div>
+                    <button id="btnUpgCannon" type="button" class="buy-btn">🪙 <span id="costCannon">১০</span></button>
+                </div>
+
+                <div class="upg-card">
+                    <div>
+                        <div class="upg-name">🛡️ ট্যাংক বর্ম ও গতি (Lv. <span id="lvArmor">১</span>)</div>
+                        <div class="upg-hint">সর্বোচ্চ বর্ম +২৫, চলার গতি ও পূর্ণ মেরামত</div>
+                    </div>
+                    <button id="btnUpgArmor" type="button" class="buy-btn">🪙 <span id="costArmor">১০</span></button>
+                </div>
+
+                <div class="upg-card">
+                    <div>
+                        <div class="upg-name">🤖 ছোট্ট রোবট লেজার (Lv. <span id="lvRobot">১</span>)</div>
+                        <div class="upg-hint">আকাশের বিমান ধ্বংসে লেজার শক্তি ও গতি</div>
+                    </div>
+                    <button id="btnUpgRobot" type="button" class="buy-btn">🪙 <span id="costRobot">১০</span></button>
+                </div>
+
+                <div class="upg-card">
+                    <div>
+                        <div class="upg-name">🧲 চুম্বক ও টোকেন বুস্ট (Lv. <span id="lvMagnet">১</span>)</div>
+                        <div class="upg-hint">দূর থেকে টোকেন টানে ও অতিরিক্ত টোকেন দেয়</div>
+                    </div>
+                    <button id="btnUpgMagnet" type="button" class="buy-btn">🪙 <span id="costMagnet">৮</span></button>
+                </div>
+
+                <div class="upg-card">
+                    <div>
+                        <div class="upg-name">🔧 তাৎক্ষণিক বর্ম মেরামত (+৫০%)</div>
+                        <div class="upg-hint">যুদ্ধের মাঝে ট্যাংকের বর্ম দ্রুত সারিয়ে নিন</div>
+                    </div>
+                    <button id="btnRepairNow" type="button" class="buy-btn repair">🪙 <span id="costRepair">৬</span></button>
+                </div>
+            </div>
+
+            <button id="resumeFromUpgBtn" type="button" class="primary-btn">যুদ্ধে ফিরে যান</button>
+        </div>
+    </div>
+
+    <!-- পজ ওভারলে -->
+    <div id="pauseOverlay" class="overlay hidden">
+        <div class="panel" style="max-width: 360px;">
+            <div class="emblem-row"><div class="emblem">⏸️</div></div>
+            <h2 class="panel-title">খেলা বিরতিতে আছে</h2>
+            <p class="panel-desc">আপনার অগ্রগতি ও স্কোর সংরক্ষিত আছে।</p>
+            <button id="resumeBtn" type="button" class="primary-btn">চালিয়ে যান</button>
+            <button id="pauseUpgBtn" type="button" class="secondary-btn">🛠️ আপগ্রেড খুলুন</button>
+            <button id="restartFromPauseBtn" type="button" class="secondary-btn">🔄 নতুন করে শুরু করুন</button>
+        </div>
+    </div>
+
+    <!-- লেভেল সম্পন্ন ওভারলে -->
+    <div id="levelClearOverlay" class="overlay hidden">
+        <div class="panel" style="border-color: rgba(34, 197, 94, 0.65);">
+            <div class="emblem-row"><div class="emblem" style="background:rgba(34,197,94,0.2);border-color:rgba(34,197,94,0.5);">🏆</div></div>
+            <h2 id="lvlClearTitle" class="panel-title" style="color:#4ade80;">লেভেল ১ সম্পন্ন!</h2>
+            <p class="panel-desc">অসাধারণ! দীর্ঘ পাহাড়ি পথ ও শত্রু বাহিনী জয় করেছেন। পরবর্তী লেভেলে আরও বড় চ্যালেঞ্জ অপেক্ষা করছে।</p>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-lbl">বর্তমান স্কোর</div>
+                    <div id="lvlClearScore" class="stat-num">০</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-lbl">পরবর্তী লেভেল</div>
+                    <div id="lvlClearNext" class="stat-num cyan">২</div>
+                </div>
+            </div>
+            <button id="nextLevelBtn" type="button" class="primary-btn">পরবর্তী লেভেলে যান</button>
+            <button id="clearUpgBtn" type="button" class="secondary-btn">🛠️ যাওয়ার আগে আপগ্রেড করুন</button>
+        </div>
+    </div>
+
+    <!-- গেম ওভার ওভারলে -->
+    <div id="gameOverOverlay" class="overlay hidden">
+        <div class="panel" style="border-color: rgba(239, 68, 68, 0.65);">
+            <div class="emblem-row"><div class="emblem" style="background:rgba(239,68,68,0.2);border-color:rgba(239,68,68,0.5);">💥</div></div>
+            <h2 class="panel-title" style="color:#f87171;">ট্যাংক ধ্বংস হয়েছে!</h2>
+            <p class="panel-desc">শত্রুর আক্রমণে ট্যাংকের বর্ম শেষ হয়ে গেছে। আবার নতুন উদ্যমে শুরু করুন!</p>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-lbl">আপনার স্কোর</div>
+                    <div id="overScore" class="stat-num">০</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-lbl">সেরা স্কোর</div>
+                    <div id="overBest" class="stat-num cyan">০</div>
+                </div>
+            </div>
+            <div class="guide-list" style="text-align:center; margin-bottom: 12px;">
+                লেভেল: <strong class="gold" id="overLevel">১</strong> | শত্রু ট্যাংক: <strong id="overTanks">০</strong> | বিমান: <strong id="overJets">০</strong> | দূরত্ব: <strong id="overDist">০ মি.</strong>
+            </div>
+            <button id="restartBtn" type="button" class="primary-btn">আবার খেলুন</button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================
+            // নিরাপদ হেল্পার ও বাংলা সংখ্যা রূপান্তর
+            // =========================================================
+            const BN = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+            function toBn(n) {
+                const num = Math.max(0, Math.floor(Number(n) || 0));
+                return String(num).replace(/\d/g, d => BN[Number(d)]);
+            }
+
+            function clamp(v, min, max) {
+                return Math.max(min, Math.min(max, v));
+            }
+
+            function loadBest() {
+                try {
+                    const v = parseInt(window.localStorage.getItem('paharer_tank_robot_best') || '0', 10);
+                    return Number.isFinite(v) && v > 0 ? v : 0;
+                } catch (_err) {
+                    return 0;
+                }
+            }
+
+            function saveBest(val) {
+                try {
+                    window.localStorage.setItem('paharer_tank_robot_best', String(Math.max(0, Math.floor(val))));
+                } catch (_err) {}
+            }
+
+            // =========================================================
+            // DOM রেফারেন্স
+            // =========================================================
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas && typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+
+            const hud = document.getElementById('hud');
+            const touchPad = document.getElementById('touchPad');
+            const startOverlay = document.getElementById('startOverlay');
+            const upgradeOverlay = document.getElementById('upgradeOverlay');
+            const pauseOverlay = document.getElementById('pauseOverlay');
+            const levelClearOverlay = document.getElementById('levelClearOverlay');
+            const gameOverOverlay = document.getElementById('gameOverOverlay');
+
+            const armorFill = document.getElementById('armorFill');
+            const armorText = document.getElementById('armorText');
+            const tankCountText = document.getElementById('tankCountText');
+            const jetCountText = document.getElementById('jetCountText');
+            const tokenCountText = document.getElementById('tokenCountText');
+            const distLabel = document.getElementById('distLabel');
+            const distFill = document.getElementById('distFill');
+            const levelText = document.getElementById('levelText');
+            const milestoneBanner = document.getElementById('milestoneBanner');
+            const scoreText = document.getElementById('scoreText');
+
+            const upgWallet = document.getElementById('upgWallet');
+            const lvCannon = document.getElementById('lvCannon');
+            const lvArmor = document.getElementById('lvArmor');
+            const lvRobot = document.getElementById('lvRobot');
+            const lvMagnet = document.getElementById('lvMagnet');
+
+            const costCannon = document.getElementById('costCannon');
+            const costArmor = document.getElementById('costArmor');
+            const costRobot = document.getElementById('costRobot');
+            const costMagnet = document.getElementById('costMagnet');
+            const costRepair = document.getElementById('costRepair');
+
+            const btnUpgCannon = document.getElementById('btnUpgCannon');
+            const btnUpgArmor = document.getElementById('btnUpgArmor');
+            const btnUpgRobot = document.getElementById('btnUpgRobot');
+            const btnUpgMagnet = document.getElementById('btnUpgMagnet');
+            const btnRepairNow = document.getElementById('btnRepairNow');
+
+            const btnMoveLeft = document.getElementById('btnMoveLeft');
+            const btnMoveRight = document.getElementById('btnMoveRight');
+            const btnFireTank = document.getElementById('btnFireTank');
+            const btnFireRobot = document.getElementById('btnFireRobot');
+
+            const openUpgradeBtn = document.getElementById('openUpgradeBtn');
+            const resumeFromUpgBtn = document.getElementById('resumeFromUpgBtn');
+            const clearUpgBtn = document.getElementById('clearUpgBtn');
+            const pauseUpgBtn = document.getElementById('pauseUpgBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const resumeBtn = document.getElementById('resumeBtn');
+            const restartFromPauseBtn = document.getElementById('restartFromPauseBtn');
+            const muteBtn = document.getElementById('muteBtn');
+            const startBtn = document.getElementById('startBtn');
+            const nextLevelBtn = document.getElementById('nextLevelBtn');
+            const restartBtn = document.getElementById('restartBtn');
+
+            let viewW = 800;
+            let viewH = 600;
+
+            function resizeCanvas() {
+                try {
+                    if (!canvas || !ctx) return;
+                    viewW = Math.max(320, window.innerWidth || document.documentElement.clientWidth || 800);
+                    viewH = Math.max(320, window.innerHeight || document.documentElement.clientHeight || 600);
+                    const dpr = clamp(window.devicePixelRatio || 1, 1, 2);
+                    canvas.width = Math.floor(viewW * dpr);
+                    canvas.height = Math.floor(viewH * dpr);
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                } catch (_err) {}
+            }
+
+            // =========================================================
+            // নিরাপদ Web Audio সিন্থেসাইজার (Zero External Files)
+            // =========================================================
+            class AudioSynth {
+                constructor() {
+                    this.ctx = null;
+                    this.muted = false;
+                }
+                unlock() {
+                    try {
+                        if (!this.ctx) {
+                            const AC = window.AudioContext || window.webkitAudioContext;
+                            if (AC) this.ctx = new AC();
+                        }
+                        if (this.ctx && this.ctx.state === 'suspended') {
+                            this.ctx.resume().catch(() => {});
+                        }
+                    } catch (_err) {}
+                }
+                toggle() {
+                    this.muted = !this.muted;
+                    if (muteBtn) muteBtn.textContent = this.muted ? '🔇' : '🔊';
+                }
+                fireCannon() {
+                    if (this.muted || !this.ctx) return;
+                    try {
+                        const t = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(150, t);
+                        osc.frequency.exponentialRampToValueAtTime(34, t + 0.19);
+                        gain.gain.setValueAtTime(0.2, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + 0.19);
+                    } catch (_err) {}
+                }
+                fireLaser() {
+                    if (this.muted || !this.ctx) return;
+                    try {
+                        const t = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(960, t);
+                        osc.frequency.exponentialRampToValueAtTime(250, t + 0.1);
+                        gain.gain.setValueAtTime(0.1, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + 0.1);
+                    } catch (_err) {}
+                }
+                boom(scale) {
+                    if (this.muted || !this.ctx) return;
+                    try {
+                        const s = clamp(scale || 1, 0.4, 2);
+                        const t = this.ctx.currentTime;
+                        const dur = clamp(0.3 * s, 0.12, 0.8);
+                        const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+                        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                        const ch = buf.getChannelData(0);
+                        for (let i = 0; i < len; i++) {
+                            ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.38));
+                        }
+                        const src = this.ctx.createBufferSource();
+                        src.buffer = buf;
+                        const flt = this.ctx.createBiquadFilter();
+                        flt.type = 'lowpass';
+                        flt.frequency.setValueAtTime(480, t);
+                        flt.frequency.exponentialRampToValueAtTime(55, t + dur);
+                        const gain = this.ctx.createGain();
+                        gain.gain.setValueAtTime(clamp(0.24 * s, 0.05, 0.4), t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+                        src.connect(flt);
+                        flt.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        src.start(t);
+                    } catch (_err) {}
+                }
+                coin() {
+                    if (this.muted || !this.ctx) return;
+                    try {
+                        const t = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(523, t);
+                        osc.frequency.setValueAtTime(784, t + 0.06);
+                        gain.gain.setValueAtTime(0.13, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + 0.16);
+                    } catch (_err) {}
+                }
+            }
+
+            const audio = new AudioSynth();
+
+            // =========================================================
+            // ইনপুট স্টেট ও তাৎক্ষণিক রিলিজ-স্টপ লজিক
+            // =========================================================
+            let gameState = 'START'; // 'START' | 'PLAYING' | 'UPGRADE' | 'PAUSED' | 'LEVEL_CLEAR' | 'GAMEOVER'
+            let returnStateAfterUpgrade = 'PLAYING';
+
+            const keys = Object.create(null);
+            const ctrl = {
+                dx: 0,
+                dy: 0,
+                moveLeft: false,
+                moveRight: false,
+                tankFire: false,
+                robotFire: false,
+                aimX: null,
+                aimY: null
+            };
+
+            function zeroMovementAndControls() {
+                ctrl.dx = 0;
+                ctrl.dy = 0;
+                ctrl.moveLeft = false;
+                ctrl.moveRight = false;
+                ctrl.tankFire = false;
+                ctrl.robotFire = false;
+
+                for (const k in keys) {
+                    keys[k] = false;
+                }
+
+                if (btnMoveLeft) btnMoveLeft.classList.remove('held');
+                if (btnMoveRight) btnMoveRight.classList.remove('held');
+                if (btnFireTank) btnFireTank.classList.remove('held');
+                if (btnFireRobot) btnFireRobot.classList.remove('held');
+
+                if (playerTank) {
+                    playerTank.vx = 0;
+                }
+            }
+
+            // =========================================================
+            // উঁচু-নিচু পাহাড়ি রাস্তা ও আপগ্রেড কনফিগারেশন
+            // =========================================================
+            let worldScrollX = 0;
+            let nextTokenSpawnX = 180;
+
+            function getGroundY(worldX) {
+                const base = viewH * 0.77;
+                const amp = clamp(viewH / 640, 0.65, 1.25);
+                return base
+                    + Math.sin(worldX * 0.0036) * 44 * amp
+                    + Math.sin(worldX * 0.009 + 1.2) * 20 * amp
+                    + Math.cos(worldX * 0.0018 - 0.5) * 26 * amp;
+            }
+
+            function getGroundAngle(worldX) {
+                const step = 6;
+                const y1 = getGroundY(worldX - step);
+                const y2 = getGroundY(worldX + step);
+                return Math.atan2(y2 - y1, step * 2);
+            }
+
+            let tokens = 15;
+            const upg = {
+                cannon: 1,
+                armor: 1,
+                robot: 1,
+                magnet: 1
+            };
+
+            function getCost(key) {
+                if (key === 'cannon') return 10 + (upg.cannon - 1) * 8;
+                if (key === 'armor') return 10 + (upg.armor - 1) * 8;
+                if (key === 'robot') return 10 + (upg.robot - 1) * 8;
+                if (key === 'magnet') return 8 + (upg.magnet - 1) * 7;
+                if (key === 'repair') return 6;
+                return 10;
+            }
+
+            function getMagnetRadius() {
+                return 95 + (upg.magnet - 1) * 60;
+            }
+
+            function getTokenBonusValue() {
+                return 1 + Math.floor((upg.magnet - 1) * 0.5);
+            }
+
+            // =========================================================
+            // এনটিটি ক্লাসসমূহ
+            // =========================================================
+            class TokenItem {
+                constructor(worldX, y, big) {
+                    this.worldX = worldX;
+                    this.y = y;
+                    this.big = Boolean(big);
+                    this.radius = this.big ? 12 : 9.5;
+                    this.phase = Math.random() * Math.PI * 2;
+                    this.taken = false;
+                }
+
+                update(dt, tx, ty) {
+                    const sx = this.worldX - worldScrollX;
+                    if (sx < -60) {
+                        this.taken = true;
+                        return;
+                    }
+
+                    const magR = getMagnetRadius();
+                    const dx = tx - sx;
+                    const dy = ty - this.y;
+                    const d = Math.hypot(dx, dy);
+
+                    if (d < magR && d > 1) {
+                        const pull = 340 + upg.magnet * 75;
+                        this.worldX += (dx / d) * pull * dt;
+                        this.y += (dy / d) * pull * dt;
+                    }
+
+                    const curSx = this.worldX - worldScrollX;
+                    if (Math.hypot(curSx - tx, this.y - ty) < this.radius + 32) {
+                        this.taken = true;
+                        const gain = (this.big ? 3 : 1) * getTokenBonusValue();
+                        tokens += gain;
+                        score += gain * 25;
+                        audio.coin();
+                        popups.push(new PopupText(
+                            clamp(curSx, 36, viewW - 36),
+                            this.y - 14,
+                            `+${toBn(gain)} 🪙`,
+                            '#fde047'
+                        ));
+                        syncHUD();
+                    }
+                }
+
+                draw(c) {
+                    const sx = this.worldX - worldScrollX;
+                    if (sx < -40 || sx > viewW + 40) return;
+                    const yy = this.y + Math.sin(performance.now() * 0.006 + this.phase) * 4;
+
+                    c.save();
+                    c.translate(sx, yy);
+
+                    c.fillStyle = this.big ? 'rgba(56, 189, 248, 0.25)' : 'rgba(250, 204, 21, 0.24)';
+                    c.beginPath();
+                    c.arc(0, 0, this.radius + 5, 0, Math.PI * 2);
+                    c.fill();
+
+                    c.fillStyle = this.big ? '#0284c7' : '#f59e0b';
+                    c.strokeStyle = '#fef08a';
+                    c.lineWidth = 2;
+                    c.beginPath();
+                    c.arc(0, 0, this.radius, 0, Math.PI * 2);
+                    c.fill();
+                    c.stroke();
+
+                    c.fillStyle = '#ffffff';
+                    c.font = 'bold 10.5px sans-serif';
+                    c.textAlign = 'center';
+                    c.textBaseline = 'middle';
+                    c.fillText(this.big ? '★' : '৳', 0, 0.5);
+                    c.restore();
+                }
+            }
+
+            class PlayerTank {
+                constructor() {
+                    this.screenX = clamp(viewW * 0.24, 65, 240);
+                    this.vx = 0;
+                    this.baseSpeed = 230;
+                    this.maxHp = 100;
+                    this.hp = 100;
+                    this.reload = 0;
+                    this.recoil = 0;
+                    this.invuln = 0;
+                }
+
+                getWorldX() {
+                    return worldScrollX + this.screenX;
+                }
+
+                getY() {
+                    return getGroundY(this.getWorldX());
+                }
+
+                getAngle() {
+                    return getGroundAngle(this.getWorldX());
+                }
+
+                update(dt) {
+                    let dir = 0;
+                    if (keys['ArrowLeft'] || keys['KeyA'] || ctrl.moveLeft || ctrl.dx < -0.15) dir -= 1;
+                    if (keys['ArrowRight'] || keys['KeyD'] || ctrl.moveRight || ctrl.dx > 0.15) dir += 1;
+
+                    const spd = this.baseSpeed + (upg.armor - 1) * 16;
+
+                    if (dir === 0) {
+                        this.vx = 0;
+                    } else {
+                        this.vx = dir * spd;
+                        const minSx = 54;
+                        const maxSx = clamp(viewW * 0.55, 160, viewW - 90);
+                        const nextSx = this.screenX + this.vx * dt;
+
+                        if (nextSx > maxSx && dir > 0) {
+                            this.screenX = maxSx;
+                            worldScrollX += this.vx * dt;
+                        } else if (nextSx < minSx && dir < 0 && worldScrollX > 0) {
+                            this.screenX = minSx;
+                            worldScrollX = Math.max(0, worldScrollX + this.vx * dt);
+                        } else {
+                            this.screenX = clamp(nextSx, minSx, maxSx);
+                        }
+
+                        // ডানে এগোলে দীর্ঘ পাহাড়ি রাস্তা সামনে স্ক্রল করে
+                        if (dir > 0) {
+                            worldScrollX += this.vx * 0.4 * dt;
+                        }
+                    }
+
+                    if (this.reload > 0) this.reload -= dt;
+                    if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - 30 * dt);
+                    if (this.invuln > 0) this.invuln -= dt;
+
+                    const wantFire = ctrl.tankFire || Boolean(keys['Space']) || Boolean(keys['ArrowUp']) || Boolean(keys['KeyW']);
+                    if (wantFire && this.reload <= 0) {
+                        this.fire();
+                    }
+                }
+
+                fire() {
+                    this.reload = Math.max(0.17, 0.42 - (upg.cannon - 1) * 0.035);
+                    this.recoil = 7;
+                    screenShake = Math.max(screenShake, 4.5);
+                    audio.fireCannon();
+
+                    const slope = this.getAngle();
+                    const fireAng = slope - 0.14;
+                    const y = this.getY() - 22;
+                    const mx = this.screenX + Math.cos(fireAng) * 38;
+                    const my = y + Math.sin(fireAng) * 38;
+                    const dmg = 1 + (upg.cannon - 1) * 0.75;
+
+                    spawnBoom(mx, my, '#fbbf24', 7, 0.45);
+                    shells.push(new Shell(mx, my, Math.cos(fireAng) * 580, Math.sin(fireAng) * 580, true, dmg));
+                }
+
+                damage(amount) {
+                    if (this.invuln > 0) return;
+                    this.hp = Math.max(0, this.hp - amount);
+                    this.invuln = 0.42;
+                    screenShake = Math.max(screenShake, 11);
+                    audio.boom(0.75);
+                    syncHUD();
+                    if (this.hp <= 0) {
+                        finishGameOver();
+                    }
+                }
+
+                draw(c) {
+                    const y = this.getY();
+                    const slope = this.getAngle();
+
+                    c.save();
+                    c.translate(this.screenX, y);
+                    c.rotate(slope);
+
+                    if (this.invuln > 0 && Math.floor(this.invuln * 20) % 2 === 0) {
+                        c.globalAlpha = 0.55;
+                    }
+
+                    // চাকা ও চেইন
+                    c.fillStyle = '#1e293b';
+                    c.strokeStyle = '#0f172a';
+                    c.lineWidth = 2.5;
+                    c.beginPath();
+                    c.roundRect(-34, -15, 68, 15, 7);
+                    c.fill();
+                    c.stroke();
+
+                    c.fillStyle = '#64748b';
+                    for (let wx = -24; wx <= 24; wx += 12) {
+                        c.beginPath();
+                        c.arc(wx, -7.5, 4.8, 0, Math.PI * 2);
+                        c.fill();
+                    }
+
+                    // সাঁজোয়া বডি
+                    const g = c.createLinearGradient(0, -30, 0, -12);
+                    g.addColorStop(0, '#65a30d');
+                    g.addColorStop(1, '#365314');
+                    c.fillStyle = g;
+                    c.strokeStyle = '#1a2e05';
+                    c.lineWidth = 2.5;
+                    c.beginPath();
+                    c.moveTo(-30, -14);
+                    c.lineTo(-22, -26);
+                    c.lineTo(24, -26);
+                    c.lineTo(32, -14);
+                    c.closePath();
+                    c.fill();
+                    c.stroke();
+
+                    // নল ও টারেট
+                    c.save();
+                    c.translate(-2 - this.recoil, -26);
+                    c.rotate(-0.14);
+                    c.fillStyle = '#3f6212';
+                    c.fillRect(8, -4.5, 32, 9);
+                    c.strokeRect(8, -4.5, 32, 9);
+                    c.fillStyle = '#0f172a';
+                    c.fillRect(36, -6, 6, 12);
+                    c.restore();
+
+                    c.fillStyle = '#84cc16';
+                    c.beginPath();
+                    c.arc(-2, -26, 13, Math.PI, 0);
+                    c.fill();
+                    c.stroke();
+
+                    c.restore();
+                }
+            }
+
+            // ছোট্ট আকাশ-রক্ষক রোবট (উপরের যুদ্ধবিমান ধ্বংসের জন্য)
+            class SkyRobot {
+                constructor() {
+                    this.x = 120;
+                    this.y = 220;
+                    this.aimAngle = -Math.PI * 0.35;
+                    this.reload = 0;
+                    this.bob = 0;
+                }
+
+                update(dt) {
+                    this.bob += dt * 5;
+                    if (this.reload > 0) this.reload -= dt;
+
+                    const targetX = playerTank.screenX - 14;
+                    const targetY = playerTank.getY() - 84 + Math.sin(this.bob) * 6;
+                    this.x += (targetX - this.x) * Math.min(1, 10 * dt);
+                    this.y += (targetY - this.y) * Math.min(1, 10 * dt);
+
+                    const jet = findClosestJet(this.x, this.y);
+                    if (ctrl.aimX !== null && ctrl.aimY !== null) {
+                        this.aimAngle = Math.atan2(ctrl.aimY - this.y, ctrl.aimX - this.x);
+                    } else if (jet) {
+                        const px = jet.x + jet.vx * 0.15;
+                        const py = jet.y + jet.vy * 0.15;
+                        this.aimAngle = Math.atan2(py - this.y, px - this.x);
+                    } else {
+                        this.aimAngle = -Math.PI * 0.36;
+                    }
+
+                    const wantLaser = ctrl.robotFire || Boolean(keys['KeyF']) || Boolean(keys['ShiftLeft']) || Boolean(keys['ShiftRight']);
+                    if (wantLaser && this.reload <= 0) {
+                        this.fireLaser();
+                    }
+                }
+
+                fireLaser() {
+                    this.reload = Math.max(0.08, 0.22 - (upg.robot - 1) * 0.022);
+                    audio.fireLaser();
+
+                    const gx = this.x + Math.cos(this.aimAngle) * 16;
+                    const gy = this.y + Math.sin(this.aimAngle) * 16;
+                    const dmg = 1 + (upg.robot - 1) * 0.75;
+
+                    lasers.push(new LaserBolt(gx, gy, Math.cos(this.aimAngle) * 800, Math.sin(this.aimAngle) * 800, dmg));
+
+                    if (upg.robot >= 3) {
+                        const a2 = this.aimAngle + 0.065;
+                        lasers.push(new LaserBolt(gx, gy, Math.cos(a2) * 800, Math.sin(a2) * 800, dmg * 0.8));
+                    }
+                }
+
+                draw(c) {
+                    c.save();
+                    c.translate(this.x, this.y);
+
+                    // নিচে থ্রাস্টার আলো
+                    c.fillStyle = '#38bdf8';
+                    c.beginPath();
+                    c.moveTo(-6, 12);
+                    c.lineTo(6, 12);
+                    c.lineTo(0, 21 + Math.random() * 5);
+                    c.closePath();
+                    c.fill();
+
+                    // ছোট্ট রোবটের বডি
+                    c.fillStyle = '#0284c7';
+                    c.strokeStyle = '#e0f2fe';
+                    c.lineWidth = 2;
+                    c.beginPath();
+                    c.roundRect(-14, -12, 28, 24, 8);
+                    c.fill();
+                    c.stroke();
+
+                    // উজ্জ্বল অপটিক্যাল আই
+                    c.fillStyle = '#fef08a';
+                    c.beginPath();
+                    c.arc(4, -2, 5, 0, Math.PI * 2);
+                    c.fill();
+
+                    // লেজার এমিসার নল
+                    c.save();
+                    c.rotate(this.aimAngle);
+                    c.fillStyle = '#22d3ee';
+                    c.fillRect(8, -2.5, 11, 5);
+                    c.restore();
+
+                    c.restore();
+                }
+            }
+
+            class EnemyTank {
+                constructor(boss) {
+                    this.boss = Boolean(boss);
+                    this.worldX = worldScrollX + viewW + 75;
+                    this.speed = this.boss ? 58 + level * 3 : 88 + level * 6;
+                    this.maxHp = this.boss ? 14 + level * 6 : 2 + Math.floor(level * 0.9);
+                    this.hp = this.maxHp;
+                    this.fireTimer = 1.2 + Math.random() * 0.9;
+                    this.flash = 0;
+                    this.dead = false;
+                }
+
+                getScreenX() {
+                    return this.worldX - worldScrollX;
+                }
+
+                getY() {
+                    return getGroundY(this.worldX);
+                }
+
+                getAngle() {
+                    return getGroundAngle(this.worldX);
+                }
+
+                update(dt) {
+                    if (this.flash > 0) this.flash -= dt;
+                    this.worldX -= this.speed * dt;
+
+                    const sx = this.getScreenX();
+                    if (sx < -90) {
+                        this.dead = true;
+                        return;
+                    }
+
+                    this.fireTimer -= dt;
+                    if (this.fireTimer <= 0 && sx < viewW - 20 && sx > playerTank.screenX + 40) {
+                        this.fire();
+                        this.fireTimer = this.boss ? Math.max(1.1, 1.9 - level * 0.06) : Math.max(1.5, 2.5 - level * 0.08);
+                    }
+                }
+
+                fire() {
+                    const sx = this.getScreenX();
+                    const sy = this.getY() - (this.boss ? 30 : 20);
+                    const ang = Math.PI + this.getAngle() + 0.14;
+                    audio.fireCannon();
+                    shells.push(new Shell(sx - 32, sy, Math.cos(ang) * 430, Math.sin(ang) * 430, false, 1));
+                }
+
+                draw(c) {
+                    const sx = this.getScreenX();
+                    const sy = this.getY();
+                    const slope = this.getAngle();
+                    const sc = this.boss ? 1.42 : 1.0;
+
+                    c.save();
+                    c.translate(sx, sy);
+                    c.rotate(slope);
+                    c.scale(-sc, sc);
+
+                    c.fillStyle = '#0f172a';
+                    c.beginPath();
+                    c.roundRect(-32, -14, 64, 14, 6);
+                    c.fill();
+
+                    c.fillStyle = this.flash > 0 ? '#ffffff' : (this.boss ? '#991b1b' : '#dc2626');
+                    c.strokeStyle = '#450a0a';
+                    c.lineWidth = 2.5;
+                    c.beginPath();
+                    c.moveTo(-28, -13);
+                    c.lineTo(-20, -25);
+                    c.lineTo(22, -25);
+                    c.lineTo(30, -13);
+                    c.closePath();
+                    c.fill();
+                    c.stroke();
+
+                    c.fillStyle = this.flash > 0 ? '#ffffff' : '#7f1d1d';
+                    c.fillRect(8, -28, 30, 8);
+                    c.strokeRect(8, -28, 30, 8);
+
+                    c.fillStyle = this.flash > 0 ? '#ffffff' : (this.boss ? '#b91c1c' : '#ef4444');
+                    c.beginPath();
+                    c.arc(-2, -25, 12, Math.PI, 0);
+                    c.fill();
+                    c.stroke();
+                    c.restore();
+
+                    if (this.hp < this.maxHp || this.boss) {
+                        const bw = this.boss ? 74 : 46;
+                        const bh = this.boss ? 7 : 5;
+                        const by = sy - (this.boss ? 66 : 45);
+                        c.fillStyle = 'rgba(0,0,0,0.75)';
+                        c.fillRect(sx - bw * 0.5, by, bw, bh);
+                        c.fillStyle = this.boss ? '#fbbf24' : '#ef4444';
+                        c.fillRect(sx - bw * 0.5, by, bw * clamp(this.hp / this.maxHp, 0, 1), bh);
+                    }
+                }
+            }
+
+            class FighterPlane {
+                constructor(bomber) {
+                    this.bomber = Boolean(bomber);
+                    const fromRight = Math.random() < 0.78;
+                    this.x = fromRight ? viewW + 60 : -60;
+                    this.y = clamp(56 + Math.random() * (viewH * 0.28), 52, viewH * 0.36);
+                    const spd = this.bomber ? 115 + level * 6 : 165 + level * 9;
+                    this.vx = fromRight ? -spd : spd;
+                    this.vy = 0;
+                    this.maxHp = this.bomber ? 6 + level * 2 : 2 + Math.floor(level * 0.6);
+                    this.hp = this.maxHp;
+                    this.dropTimer = 1.2 + Math.random() * 1.1;
+                    this.flash = 0;
+                    this.dead = false;
+                }
+
+                update(dt) {
+                    if (this.flash > 0) this.flash -= dt;
+                    this.x += this.vx * dt;
+                    this.y += Math.sin(performance.now() * 0.004 + this.x * 0.01) * 14 * dt;
+
+                    this.dropTimer -= dt;
+                    if (this.dropTimer <= 0 && Math.abs(this.x - playerTank.screenX) < 185) {
+                        this.dropTimer = this.bomber ? 1.5 : 2.2;
+                        bombs.push(new SkyBomb(this.x, this.y + 12, this.vx * 0.25));
+                    }
+
+                    if (this.vx < 0 && this.x < -80) {
+                        this.x = viewW + 70;
+                        this.y = clamp(56 + Math.random() * (viewH * 0.28), 52, viewH * 0.36);
+                    } else if (this.vx > 0 && this.x > viewW + 80) {
+                        this.x = -70;
+                        this.y = clamp(56 + Math.random() * (viewH * 0.28), 52, viewH * 0.36);
+                    }
+                }
+
+                draw(c) {
+                    c.save();
+                    c.translate(this.x, this.y);
+                    if (this.vx < 0) c.scale(-1, 1);
+                    const sc = this.bomber ? 1.28 : 1.0;
+                    c.scale(sc, sc);
+
+                    c.fillStyle = '#fb923c';
+                    c.beginPath();
+                    c.moveTo(-28, 0);
+                    c.lineTo(-40 - Math.random() * 7, -3);
+                    c.lineTo(-40 - Math.random() * 7, 3);
+                    c.closePath();
+                    c.fill();
+
+                    c.fillStyle = this.flash > 0 ? '#ffffff' : (this.bomber ? '#475569' : '#334155');
+                    c.strokeStyle = '#0f172a';
+                    c.lineWidth = 2;
+                    c.beginPath();
+                    c.moveTo(32, 2);
+                    c.lineTo(10, -6);
+                    c.lineTo(-22, -6);
+                    c.lineTo(-28, -16);
+                    c.lineTo(-32, -16);
+                    c.lineTo(-26, 4);
+                    c.lineTo(24, 6);
+                    c.closePath();
+                    c.fill();
+                    c.stroke();
+
+                    c.fillStyle = this.flash > 0 ? '#ffffff' : (this.bomber ? '#b91c1c' : '#e11d48');
+                    c.beginPath();
+                    c.moveTo(4, 1);
+                    c.lineTo(-14, -14);
+                    c.lineTo(-20, -14);
+                    c.lineTo(-8, 2);
+                    c.closePath();
+                    c.fill();
+
+                    c.fillStyle = '#38bdf8';
+                    c.beginPath();
+                    c.ellipse(12, -4, 8, 3.5, 0.1, 0, Math.PI * 2);
+                    c.fill();
+                    c.restore();
+
+                    if (this.hp < this.maxHp || this.bomber) {
+                        const bw = this.bomber ? 62 : 42;
+                        const bh = 5;
+                        const by = this.y - (this.bomber ? 28 : 22);
+                        c.fillStyle = 'rgba(0,0,0,0.75)';
+                        c.fillRect(this.x - bw * 0.5, by, bw, bh);
+                        c.fillStyle = '#38bdf8';
+                        c.fillRect(this.x - bw * 0.5, by, bw * clamp(this.hp / this.maxHp, 0, 1), bh);
+                    }
+                }
+            }
+
+            class Shell {
+                constructor(x, y, vx, vy, isPlayer, dmg) {
+                    this.x = x;
+                    this.y = y;
+                    this.vx = vx;
+                    this.vy = vy;
+                    this.isPlayer = isPlayer;
+                    this.dmg = dmg;
+                    this.dead = false;
+                }
+                update(dt) {
+                    this.vy += 290 * dt;
+                    this.x += this.vx * dt;
+                    this.y += this.vy * dt;
+                    const gy = getGroundY(worldScrollX + this.x);
+                    if (this.y >= gy) {
+                        this.dead = true;
+                        spawnBoom(this.x, gy, '#fbbf24', 9, 0.5);
+                    }
+                    if (this.x < -30 || this.x > viewW + 30) this.dead = true;
+                }
+                draw(c) {
+                    c.save();
+                    c.translate(this.x, this.y);
+                    c.rotate(Math.atan2(this.vy, this.vx));
+                    c.fillStyle = this.isPlayer ? '#fde047' : '#fb7185';
+                    c.beginPath();
+                    c.ellipse(0, 0, 9, 4.5, 0, 0, Math.PI * 2);
+                    c.fill();
+                    c.restore();
+                }
+            }
+
+            class LaserBolt {
+                constructor(x, y, vx, vy, dmg) {
+                    this.x = x;
+                    this.y = y;
+                    this.vx = vx;
+                    this.vy = vy;
+                    this.dmg = dmg;
+                    this.dead = false;
+                }
+                update(dt) {
+                    this.x += this.vx * dt;
+                    this.y += this.vy * dt;
+                    if (this.x < -30 || this.x > viewW + 30 || this.y < -30 || this.y > viewH) {
+                        this.dead = true;
+                    }
+                }
+                draw(c) {
+                    c.save();
+                    c.translate(this.x, this.y);
+                    c.rotate(Math.atan2(this.vy, this.vx));
+                    c.fillStyle = '#22d3ee';
+                    c.fillRect(-12, -2.5, 24, 5);
+                    c.fillStyle = '#ffffff';
+                    c.fillRect(-8, -1.2, 16, 2.4);
+                    c.restore();
+                }
+            }
+
+            class SkyBomb {
+                constructor(x, y, vx) {
+                    this.x = x;
+                    this.y = y;
+                    this.vx = vx;
+                    this.vy = 60;
+                    this.dead = false;
+                }
+                update(dt) {
+                    this.vy += 340 * dt;
+                    this.x += this.vx * dt;
+                    this.y += this.vy * dt;
+                    const gy = getGroundY(worldScrollX + this.x);
+                    if (this.y >= gy) {
+                        this.dead = true;
+                        spawnBoom(this.x, gy, '#ef4444', 15, 0.75);
+                        audio.boom(0.6);
+                        if (Math.abs(this.x - playerTank.screenX) < 44) {
+                            playerTank.damage(13);
+                        }
+                    }
+                }
+                draw(c) {
+                    c.save();
+                    c.translate(this.x, this.y);
+                    c.rotate(Math.atan2(this.vy, this.vx));
+                    c.fillStyle = '#1e293b';
+                    c.beginPath();
+                    c.ellipse(0, 0, 8, 4.5, 0, 0, Math.PI * 2);
+                    c.fill();
+                    c.fillStyle = '#ef4444';
+                    c.fillRect(-9, -3, 4, 6);
+                    c.restore();
+                }
+            }
+
+            class Spark {
+                constructor(x, y, col, scale) {
+                    this.x = x;
+                    this.y = y;
+                    const a = Math.random() * Math.PI * 2;
+                    const sp = (50 + Math.random() * 200) * scale;
+                    this.vx = Math.cos(a) * sp;
+                    this.vy = Math.sin(a) * sp;
+                    this.r = 2.5 + Math.random() * 4.5;
+                    this.col = col;
+                    this.life = 1;
+                    this.decay = 1.5 + Math.random();
+                }
+                update(dt) {
+                    this.x += this.vx * dt;
+                    this.y += this.vy * dt;
+                    this.vx *= 0.94;
+                    this.vy *= 0.94;
+                    this.life -= this.decay * dt;
+                }
+                draw(c) {
+                    if (this.life <= 0) return;
+                    c.save();
+                    c.globalAlpha = clamp(this.life, 0, 1);
+                    c.fillStyle = this.col;
+                    c.beginPath();
+                    c.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+                    c.fill();
+                    c.restore();
+                }
+            }
+
+            class PopupText {
+                constructor(x, y, txt, col) {
+                    this.x = x;
+                    this.y = y;
+                    this.txt = txt;
+                    this.col = col;
+                    this.life = 1;
+                }
+                update(dt) {
+                    this.y -= 36 * dt;
+                    this.life -= 1.05 * dt;
+                }
+                draw(c) {
+                    if (this.life <= 0) return;
+                    c.save();
+                    c.globalAlpha = clamp(this.life, 0, 1);
+                    c.fillStyle = this.col;
+                    c.font = 'bold 14px sans-serif';
+                    c.textAlign = 'center';
+                    c.fillText(this.txt, this.x, this.y);
+                    c.restore();
+                }
+            }
+
+            // =========================================================
+            // ওয়ার্ল্ড স্টেট ও লেভেল প্রোগ্রেশন
+            // =========================================================
+            let playerTank = new PlayerTank();
+            let skyRobot = new SkyRobot();
+            let enemyTanks = [];
+            let fighterPlanes = [];
+            let shells = [];
+            let lasers = [];
+            let bombs = [];
+            let tokenList = [];
+            let sparks = [];
+            let popups = [];
+
+            let score = 0;
+            let bestScore = loadBest();
+            let level = 1;
+            let totalTanks = 0;
+            let totalJets = 0;
+
+            let lvlTanksKilled = 0;
+            let lvlJetsKilled = 0;
+            let lvlTankGoal = 10;
+            let lvlJetGoal = 10;
+            // দীর্ঘ দূরত্ব (যেমন ২৪০০ মিটার বা তার বেশি) যাতে গেম তাড়াতাড়ি শেষ না হয়
+            let lvlTargetMeters = 2400;
+            let lvlStartWorldX = 0;
+            let bossAnnounced = false;
+
+            let tankTimer = 0.8;
+            let jetTimer = 1.1;
+            let screenShake = 0;
+            let lastTime = 0;
+
+            function findClosestJet(rx, ry) {
+                let best = null;
+                let bestD = Infinity;
+                for (let i = 0; i < fighterPlanes.length; i++) {
+                    const j = fighterPlanes[i];
+                    if (j.dead) continue;
+                    const d = Math.hypot(j.x - rx, j.y - ry);
+                    if (d < bestD) {
+                        bestD = d;
+                        best = j;
+                    }
+                }
+                return best;
+            }
+
+            function spawnBoom(x, y, baseCol, count, scale) {
+                const pal = [baseCol, '#fbbf24', '#f97316', '#cbd5e1'];
+                for (let i = 0; i < count; i++) {
+                    sparks.push(new Spark(x, y, pal[i % pal.length], scale));
+                }
+            }
+
+            function getCurrentMeters() {
+                const pxDist = Math.max(0, (worldScrollX + playerTank.screenX) - lvlStartWorldX);
+                return Math.floor(pxDist / 8);
+            }
+
+            function ensureRoadTokens() {
+                const endX = worldScrollX + viewW + 220;
+                while (nextTokenSpawnX < endX) {
+                    const gy = getGroundY(nextTokenSpawnX);
+                    const highArc = Math.sin(nextTokenSpawnX * 0.011) > 0.4;
+                    const ty = highArc ? gy - 62 : gy - 20;
+                    const big = Math.random() < 0.2;
+                    tokenList.push(new TokenItem(nextTokenSpawnX, ty, big));
+                    nextTokenSpawnX += 72 + Math.random() * 48;
+                }
+            }
+
+            function syncHUD() {
+                const hpPct = Math.round((playerTank.hp / playerTank.maxHp) * 100);
+                if (armorFill) armorFill.style.width = `${hpPct}%`;
+                if (armorText) armorText.textContent = `${toBn(hpPct)}%`;
+                if (tankCountText) tankCountText.textContent = `${toBn(Math.min(lvlTanksKilled, lvlTankGoal))}/${toBn(lvlTankGoal)}`;
+                if (jetCountText) jetCountText.textContent = `${toBn(Math.min(lvlJetsKilled, lvlJetGoal))}/${toBn(lvlJetGoal)}`;
+                if (tokenCountText) tokenCountText.textContent = toBn(tokens);
+                if (levelText) levelText.textContent = toBn(level);
+                if (scoreText) scoreText.textContent = toBn(score);
+
+                const curM = getCurrentMeters();
+                if (distLabel) distLabel.textContent = `${toBn(Math.min(curM, lvlTargetMeters))}/${toBn(lvlTargetMeters)} মি.`;
+                if (distFill) distFill.style.width = `${Math.round(clamp(curM / lvlTargetMeters, 0, 1) * 100)}%`;
+            }
+
+            function refreshUpgradesUI() {
+                if (upgWallet) upgWallet.textContent = toBn(tokens);
+                if (lvCannon) lvCannon.textContent = toBn(upg.cannon);
+                if (lvArmor) lvArmor.textContent = toBn(upg.armor);
+                if (lvRobot) lvRobot.textContent = toBn(upg.robot);
+                if (lvMagnet) lvMagnet.textContent = toBn(upg.magnet);
+
+                const cCost = getCost('cannon');
+                const aCost = getCost('armor');
+                const rCost = getCost('robot');
+                const mCost = getCost('magnet');
+                const repCost = getCost('repair');
+
+                if (costCannon) costCannon.textContent = toBn(cCost);
+                if (costArmor) costArmor.textContent = toBn(aCost);
+                if (costRobot) costRobot.textContent = toBn(rCost);
+                if (costMagnet) costMagnet.textContent = toBn(mCost);
+                if (costRepair) costRepair.textContent = toBn(repCost);
+
+                if (btnUpgCannon) btnUpgCannon.disabled = tokens < cCost;
+                if (btnUpgArmor) btnUpgArmor.disabled = tokens < aCost;
+                if (btnUpgRobot) btnUpgRobot.disabled = tokens < rCost;
+                if (btnUpgMagnet) btnUpgMagnet.disabled = tokens < mCost;
+                if (btnRepairNow) btnRepairNow.disabled = tokens < repCost || playerTank.hp >= playerTank.maxHp;
+            }
+
+            function openUpgrades(fromState) {
+                returnStateAfterUpgrade = fromState || gameState;
+                gameState = 'UPGRADE';
+                zeroMovementAndControls();
+                refreshUpgradesUI();
+                if (pauseOverlay) pauseOverlay.classList.add('hidden');
+                if (levelClearOverlay) levelClearOverlay.classList.add('hidden');
+                if (upgradeOverlay) upgradeOverlay.classList.remove('hidden');
+            }
+
+            function closeUpgrades() {
+                if (upgradeOverlay) upgradeOverlay.classList.add('hidden');
+                if (returnStateAfterUpgrade === 'LEVEL_CLEAR') {
+                    gameState = 'LEVEL_CLEAR';
+                    if (levelClearOverlay) levelClearOverlay.classList.remove('hidden');
+                } else {
+                    gameState = 'PLAYING';
+                    if (hud) hud.classList.add('show');
+                    if (touchPad) touchPad.classList.add('show');
+                    lastTime = performance.now();
+                }
+            }
+
+            function pauseGame() {
+                if (gameState !== 'PLAYING') return;
+                gameState = 'PAUSED';
+                zeroMovementAndControls();
+                if (pauseOverlay) pauseOverlay.classList.remove('hidden');
+            }
+
+            function resumeGame() {
+                if (gameState !== 'PAUSED') return;
+                if (pauseOverlay) pauseOverlay.classList.add('hidden');
+                gameState = 'PLAYING';
+                lastTime = performance.now();
+            }
+
+            function initLevel(lvl) {
+                level = lvl;
+                lvlTanksKilled = 0;
+                lvlJetsKilled = 0;
+                lvlTankGoal = 8 + lvl * 3;
+                lvlJetGoal = 8 + lvl * 3;
+                lvlTargetMeters = 2000 + lvl * 600;
+                lvlStartWorldX = worldScrollX + playerTank.screenX;
+                bossAnnounced = false;
+
+                enemyTanks = [];
+                fighterPlanes = [];
+                shells = [];
+                lasers = [];
+                bombs = [];
+                tankTimer = 0.75;
+                jetTimer = 1.05;
+
+                if (milestoneBanner) milestoneBanner.classList.remove('show');
+                syncHUD();
+            }
+
+            function startGame() {
+                audio.unlock();
+                resizeCanvas();
+                zeroMovementAndControls();
+
+                score = 0;
+                tokens = 15;
+                upg.cannon = 1;
+                upg.armor = 1;
+                upg.robot = 1;
+                upg.magnet = 1;
+
+                totalTanks = 0;
+                totalJets = 0;
+                worldScrollX = 0;
+                nextTokenSpawnX = 160;
+                screenShake = 0;
+
+                playerTank = new PlayerTank();
+                skyRobot = new SkyRobot();
+                tokenList = [];
+                sparks = [];
+                popups = [];
+
+                ensureRoadTokens();
+                initLevel(1);
+
+                if (startOverlay) startOverlay.classList.add('hidden');
+                if (upgradeOverlay) upgradeOverlay.classList.add('hidden');
+                if (pauseOverlay) pauseOverlay.classList.add('hidden');
+                if (levelClearOverlay) levelClearOverlay.classList.add('hidden');
+                if (gameOverOverlay) gameOverOverlay.classList.add('hidden');
+                if (hud) hud.classList.add('show');
+                if (touchPad) touchPad.classList.add('show');
+
+                gameState = 'PLAYING';
+                lastTime = performance.now();
+            }
+
+            function advanceLevel() {
+                audio.unlock();
+                zeroMovementAndControls();
+                playerTank.hp = Math.min(playerTank.maxHp, playerTank.hp + 50);
+                initLevel(level + 1);
+
+                if (levelClearOverlay) levelClearOverlay.classList.add('hidden');
+                if (hud) hud.classList.add('show');
+                if (touchPad) touchPad.classList.add('show');
+
+                gameState = 'PLAYING';
+                lastTime = performance.now();
+            }
+
+            function completeLevel() {
+                gameState = 'LEVEL_CLEAR';
+                zeroMovementAndControls();
+                audio.coin();
+
+                const tEl = document.getElementById('lvlClearTitle');
+                const sEl = document.getElementById('lvlClearScore');
+                const nEl = document.getElementById('lvlClearNext');
+
+                if (tEl) tEl.textContent = `লেভেল ${toBn(level)} সম্পন্ন!`;
+                if (sEl) sEl.textContent = toBn(score);
+                if (nEl) nEl.textContent = toBn(level + 1);
+
+                if (hud) hud.classList.remove('show');
+                if (touchPad) touchPad.classList.remove('show');
+                if (levelClearOverlay) levelClearOverlay.classList.remove('hidden');
+            }
+
+            function finishGameOver() {
+                gameState = 'GAMEOVER';
+                zeroMovementAndControls();
+                if (upgradeOverlay) upgradeOverlay.classList.add('hidden');
+                if (pauseOverlay) pauseOverlay.classList.add('hidden');
+                audio.boom(1.7);
+                spawnBoom(playerTank.screenX, playerTank.getY() - 18, '#84cc16', 45, 1.4);
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    saveBest(bestScore);
+                }
+
+                const oScore = document.getElementById('overScore');
+                const oBest = document.getElementById('overBest');
+                const oLvl = document.getElementById('overLevel');
+                const oTanks = document.getElementById('overTanks');
+                const oJets = document.getElementById('overJets');
+                const oDist = document.getElementById('overDist');
+
+                if (oScore) oScore.textContent = toBn(score);
+                if (oBest) oBest.textContent = toBn(bestScore);
+                if (oLvl) oLvl.textContent = toBn(level);
+                if (oTanks) oTanks.textContent = toBn(totalTanks);
+                if (oJets) oJets.textContent = toBn(totalJets);
+                if (oDist) oDist.textContent = `${toBn(getCurrentMeters())} মি.`;
+
+                if (hud) hud.classList.remove('show');
+                if (touchPad) touchPad.classList.remove('show');
+                if (gameOverOverlay) gameOverOverlay.classList.remove('hidden');
+            }
+
+            // =========================================================
+            // আপডেট ও রেন্ডারিং লুপ
+            // =========================================================
+            function updateSim(dt) {
+                if (screenShake > 0) screenShake = Math.max(0, screenShake - 38 * dt);
+
+                sparks.forEach(s => s.update(dt));
+                sparks = sparks.filter(s => s.life > 0);
+
+                popups.forEach(p => p.update(dt));
+                popups = popups.filter(p => p.life > 0);
+
+                if (gameState !== 'PLAYING') return;
+
+                playerTank.update(dt);
+                skyRobot.update(dt);
+                ensureRoadTokens();
+
+                const ty = playerTank.getY() - 14;
+                tokenList.forEach(tk => tk.update(dt, playerTank.screenX, ty));
+                tokenList = tokenList.filter(tk => !tk.taken);
+
+                syncHUD();
+
+                const needTanks = lvlTanksKilled + enemyTanks.length < lvlTankGoal;
+                const needJets = lvlJetsKilled + fighterPlanes.length < lvlJetGoal;
+
+                if (needTanks) {
+                    tankTimer -= dt;
+                    if (tankTimer <= 0 && enemyTanks.length < 2) {
+                        const isBoss = (lvlTanksKilled + enemyTanks.length === lvlTankGoal - 1);
+                        enemyTanks.push(new EnemyTank(isBoss));
+                        if (isBoss && !bossAnnounced) {
+                            bossAnnounced = true;
+                            if (milestoneBanner) milestoneBanner.classList.add('show');
+                        }
+                        tankTimer = Math.max(2.0, 3.4 - level * 0.14);
+                    }
+                }
+
+                if (needJets) {
+                    jetTimer -= dt;
+                    if (jetTimer <= 0 && fighterPlanes.length < 3) {
+                        const isBomber = (lvlJetsKilled + fighterPlanes.length === lvlJetGoal - 1);
+                        fighterPlanes.push(new FighterPlane(isBomber));
+                        if (isBomber && !bossAnnounced) {
+                            bossAnnounced = true;
+                            if (milestoneBanner) milestoneBanner.classList.add('show');
+                        }
+                        jetTimer = Math.max(1.8, 3.0 - level * 0.12);
+                    }
+                }
+
+                enemyTanks.forEach(t => t.update(dt));
+                fighterPlanes.forEach(j => j.update(dt));
+                shells.forEach(s => s.update(dt));
+                lasers.forEach(l => l.update(dt));
+                bombs.forEach(b => b.update(dt));
+
+                // প্লেয়ার ট্যাংকের গোলা বনাম শত্রু ট্যাংক
+                shells.forEach(sh => {
+                    if (sh.dead || !sh.isPlayer) return;
+                    enemyTanks.forEach(en => {
+                        if (en.dead) return;
+                        const ex = en.getScreenX();
+                        const ey = en.getY() - 16;
+                        if (Math.hypot(sh.x - ex, sh.y - ey) < (en.boss ? 36 : 26)) {
+                            sh.dead = true;
+                            en.hp -= sh.dmg;
+                            en.flash = 0.08;
+                            spawnBoom(sh.x, sh.y, '#fbbf24', 7, 0.45);
+                            if (en.hp <= 0) {
+                                en.dead = true;
+                                lvlTanksKilled++;
+                                totalTanks++;
+                                const pts = en.boss ? 600 : 200;
+                                score += pts;
+                                const drops = en.boss ? 5 : 2;
+                                for (let i = 0; i < drops; i++) {
+                                    tokenList.push(new TokenItem(en.worldX + (i - 1) * 24, en.getY() - 28, i === 0));
+                                }
+                                audio.boom(en.boss ? 1.5 : 1.0);
+                                screenShake = Math.max(screenShake, en.boss ? 16 : 9);
+                                spawnBoom(ex, ey, '#ef4444', en.boss ? 40 : 24, en.boss ? 1.35 : 1.0);
+                                popups.push(new PopupText(ex, ey - 18, `+${toBn(pts)}`, '#fde047'));
+                                syncHUD();
+                            }
+                        }
+                    });
+                });
+
+                // শত্রু ট্যাংকের গোলা বনাম প্লেয়ার ট্যাংক
+                shells.forEach(sh => {
+                    if (sh.dead || sh.isPlayer) return;
+                    if (Math.hypot(sh.x - playerTank.screenX, sh.y - (playerTank.getY() - 16)) < 28) {
+                        sh.dead = true;
+                        playerTank.damage(13);
+                    }
+                });
+
+                // ছোট্ট রোবটের লেজার বনাম উপরের যুদ্ধবিমান
+                lasers.forEach(ls => {
+                    if (ls.dead) return;
+                    fighterPlanes.forEach(jet => {
+                        if (jet.dead) return;
+                        if (Math.hypot(ls.x - jet.x, ls.y - jet.y) < (jet.bomber ? 32 : 24)) {
+                            ls.dead = true;
+                            jet.hp -= ls.dmg;
+                            jet.flash = 0.08;
+                            spawnBoom(ls.x, ls.y, '#22d3ee', 6, 0.42);
+                            if (jet.hp <= 0) {
+                                jet.dead = true;
+                                lvlJetsKilled++;
+                                totalJets++;
+                                const pts = jet.bomber ? 500 : 180;
+                                score += pts;
+                                const gy = getGroundY(worldScrollX + jet.x) - 22;
+                                tokenList.push(new TokenItem(worldScrollX + jet.x, gy, jet.bomber));
+                                if (jet.bomber) {
+                                    tokenList.push(new TokenItem(worldScrollX + jet.x + 26, gy - 12, false));
+                                }
+                                audio.boom(jet.bomber ? 1.35 : 0.95);
+                                screenShake = Math.max(screenShake, jet.bomber ? 14 : 7);
+                                spawnBoom(jet.x, jet.y, '#38bdf8', jet.bomber ? 36 : 22, jet.bomber ? 1.25 : 0.9);
+                                popups.push(new PopupText(jet.x, jet.y - 16, `+${toBn(pts)}`, '#67e8f9'));
+                                syncHUD();
+                            }
+                        }
+                    });
+                });
+
+                // শত্রু ট্যাংকের সাথে সরাসরি সংঘর্ষ
+                enemyTanks.forEach(en => {
+                    if (en.dead) return;
+                    if (Math.abs(en.getScreenX() - playerTank.screenX) < 46) {
+                        en.worldX += 36;
+                        playerTank.damage(11);
+                    }
+                });
+
+                enemyTanks = enemyTanks.filter(t => !t.dead);
+                fighterPlanes = fighterPlanes.filter(j => !j.dead);
+                shells = shells.filter(s => !s.dead);
+                lasers = lasers.filter(l => !l.dead);
+                bombs = bombs.filter(b => !b.dead);
+
+                // দীর্ঘ রাস্তা অতিক্রম ও সব শত্রু ট্যাংক/বিমান ধ্বংস হলে লেভেল সম্পন্ন
+                if (
+                    getCurrentMeters() >= lvlTargetMeters &&
+                    lvlTanksKilled >= lvlTankGoal &&
+                    lvlJetsKilled >= lvlJetGoal &&
+                    enemyTanks.length === 0 &&
+                    fighterPlanes.length === 0
+                ) {
+                    completeLevel();
+                }
+            }
+
+            function drawScenery(c) {
+                const sky = c.createLinearGradient(0, 0, 0, viewH * 0.8);
+                sky.addColorStop(0, '#0284c7');
+                sky.addColorStop(0.55, '#38bdf8');
+                sky.addColorStop(1, '#bae6fd');
+                c.fillStyle = sky;
+                c.fillRect(0, 0, viewW, viewH);
+
+                // সূর্য
+                const sx = viewW * 0.82;
+                const sy = viewH * 0.16;
+                c.fillStyle = 'rgba(253, 224, 71, 0.24)';
+                c.beginPath();
+                c.arc(sx, sy, 50, 0, Math.PI * 2);
+                c.fill();
+                c.fillStyle = '#fef08a';
+                c.beginPath();
+                c.arc(sx, sy, 30, 0, Math.PI * 2);
+                c.fill();
+
+                // মেঘ
+                c.fillStyle = 'rgba(255, 255, 255, 0.72)';
+                for (let i = 0; i < 5; i++) {
+                    const cx = ((i * 290 - worldScrollX * 0.12) % (viewW + 240) + (viewW + 240)) % (viewW + 240) - 120;
+                    const cy = 54 + (i % 3) * 36;
+                    c.beginPath();
+                    c.arc(cx, cy, 22, 0, Math.PI * 2);
+                    c.arc(cx + 20, cy - 5, 26, 0, Math.PI * 2);
+                    c.arc(cx + 42, cy, 20, 0, Math.PI * 2);
+                    c.fill();
+                }
+
+                // দূরের পাহাড়
+                c.fillStyle = '#0369a1';
+                c.beginPath();
+                c.moveTo(0, viewH);
+                for (let x = 0; x <= viewW + 20; x += 20) {
+                    const wx = x + worldScrollX * 0.28;
+                    const my = viewH * 0.56 + Math.sin(wx * 0.003) * 46 + Math.cos(wx * 0.0075) * 24;
+                    c.lineTo(x, my);
+                }
+                c.lineTo(viewW, viewH);
+                c.closePath();
+                c.fill();
+
+                // উঁচু-নিচু পাহাড়ি রাস্তা ও মাটি
+                const soil = c.createLinearGradient(0, viewH * 0.65, 0, viewH);
+                soil.addColorStop(0, '#78350f');
+                soil.addColorStop(0.45, '#451a03');
+                soil.addColorStop(1, '#1c1917');
+                c.fillStyle = soil;
+                c.beginPath();
+                c.moveTo(0, viewH);
+                for (let x = 0; x <= viewW + 8; x += 8) {
+                    c.lineTo(x, getGroundY(worldScrollX + x));
+                }
+                c.lineTo(viewW, viewH);
+                c.closePath();
+                c.fill();
+
+                c.strokeStyle = '#65a30d';
+                c.lineWidth = 8;
+                c.beginPath();
+                for (let x = 0; x <= viewW + 8; x += 8) {
+                    const gy = getGroundY(worldScrollX + x);
+                    if (x === 0) c.moveTo(x, gy);
+                    else c.lineTo(x, gy);
+                }
+                c.stroke();
+            }
+
+            function renderFrame() {
+                if (!ctx) return;
+                ctx.save();
+                if (screenShake > 0) {
+                    ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+                }
+
+                drawScenery(ctx);
+
+                // স্টার্ট স্ক্রিনেও জীবন্ত প্রিভিউ ট্যাংক, রোবট ও টোকেন দেখা যায়
+                if (gameState === 'START') {
+                    const previewWorldX = performance.now() * 0.08;
+                    const py = getGroundY(previewWorldX + playerTank.screenX);
+                    const pa = getGroundAngle(previewWorldX + playerTank.screenX);
+
+                    ctx.save();
+                    ctx.translate(playerTank.screenX, py);
+                    ctx.rotate(pa);
+                    ctx.fillStyle = '#1e293b';
+                    ctx.beginPath();
+                    ctx.roundRect(-34, -15, 68, 15, 7);
+                    ctx.fill();
+                    ctx.fillStyle = '#65a30d';
+                    ctx.beginPath();
+                    ctx.moveTo(-30, -14); ctx.lineTo(-22, -26); ctx.lineTo(24, -26); ctx.lineTo(32, -14);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.fillStyle = '#3f6212';
+                    ctx.fillRect(6, -30, 32, 8);
+                    ctx.fillStyle = '#84cc16';
+                    ctx.beginPath();
+                    ctx.arc(-2, -26, 13, Math.PI, 0);
+                    ctx.fill();
+                    ctx.restore();
+
+                    const ry = py - 82 + Math.sin(performance.now() * 0.005) * 6;
+                    ctx.save();
+                    ctx.translate(playerTank.screenX - 14, ry);
+                    ctx.fillStyle = '#0284c7';
+                    ctx.strokeStyle = '#e0f2fe';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.roundRect(-14, -12, 28, 24, 8);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath();
+                    ctx.arc(4, -2, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                } else {
+                    tokenList.forEach(tk => tk.draw(ctx));
+                    enemyTanks.forEach(t => t.draw(ctx));
+                    fighterPlanes.forEach(j => j.draw(ctx));
+                    shells.forEach(s => s.draw(ctx));
+                    lasers.forEach(l => l.draw(ctx));
+                    bombs.forEach(b => b.draw(ctx));
+
+                    if (gameState !== 'GAMEOVER') {
+                        playerTank.draw(ctx);
+                        skyRobot.draw(ctx);
+                    }
+
+                    sparks.forEach(s => s.draw(ctx));
+                    popups.forEach(p => p.draw(ctx));
+                }
+
+                ctx.restore();
+            }
+
+            function animLoop(ts) {
+                const now = typeof ts === 'number' ? ts : performance.now();
+                const raw = lastTime > 0 ? (now - lastTime) / 1000 : 0.016;
+                lastTime = now;
+                const dt = clamp(raw || 0.016, 0.001, 0.05);
+
+                updateSim(dt);
+                renderFrame();
+                window.requestAnimationFrame(animLoop);
+            }
+
+            // =========================================================
+            // বাটন, টাচ/পয়েন্টার ও কীবোর্ড ইভেন্ট লিসেনার
+            // =========================================================
+            function bindPadButton(el, propName, btnEl) {
+                if (!el) return;
+                const down = (e) => {
+                    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+                    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+                    audio.unlock();
+                    ctrl[propName] = true;
+                    if (btnEl) btnEl.classList.add('held');
+                };
+                const up = (e) => {
+                    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+                    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+                    ctrl[propName] = false;
+                    if (btnEl) btnEl.classList.remove('held');
+                    if ((propName === 'moveLeft' || propName === 'moveRight') && playerTank) {
+                        playerTank.vx = 0;
+                    }
+                };
+
+                el.addEventListener('pointerdown', down);
+                el.addEventListener('pointerup', up);
+                el.addEventListener('pointercancel', up);
+                el.addEventListener('pointerleave', up);
+                el.addEventListener('touchstart', down, { passive: false });
+                el.addEventListener('touchend', up, { passive: false });
+                el.addEventListener('touchcancel', up, { passive: false });
+            }
+
+            bindPadButton(btnMoveLeft, 'moveLeft', btnMoveLeft);
+            bindPadButton(btnMoveRight, 'moveRight', btnMoveRight);
+            bindPadButton(btnFireTank, 'tankFire', btnFireTank);
+            bindPadButton(btnFireRobot, 'robotFire', btnFireRobot);
+
+            if (canvas) {
+                const aimAndShootRobot = (x, y) => {
+                    if (gameState !== 'PLAYING') return;
+                    audio.unlock();
+                    if (y < getGroundY(worldScrollX + x) - 24) {
+                        ctrl.aimX = x;
+                        ctrl.aimY = y;
+                        skyRobot.aimAngle = Math.atan2(y - skyRobot.y, x - skyRobot.x);
+                        if (skyRobot.reload <= 0) {
+                            skyRobot.fireLaser();
+                        }
+                    }
+                };
+
+                canvas.addEventListener('pointerdown', e => {
+                    if (e.pointerType === 'mouse' && e.button === 0) {
+                        aimAndShootRobot(e.clientX, e.clientY);
+                    }
+                });
+
+                canvas.addEventListener('touchstart', e => {
+                    e.preventDefault();
+                    if (e.changedTouches && e.changedTouches.length > 0) {
+                        const t = e.changedTouches[0];
+                        aimAndShootRobot(t.clientX, t.clientY);
+                    }
+                }, { passive: false });
+            }
+
+            // আঙুল ছাড়লে বা ট্যাব সরালে সাথে সাথে গতি ০ করা
+            window.addEventListener('pointerup', () => {
+                ctrl.moveLeft = false;
+                ctrl.moveRight = false;
+                ctrl.tankFire = false;
+                ctrl.robotFire = false;
+                if (btnMoveLeft) btnMoveLeft.classList.remove('held');
+                if (btnMoveRight) btnMoveRight.classList.remove('held');
+                if (btnFireTank) btnFireTank.classList.remove('held');
+                if (btnFireRobot) btnFireRobot.classList.remove('held');
+                if (playerTank) playerTank.vx = 0;
+            });
+
+            window.addEventListener('pointercancel', zeroMovementAndControls);
+            window.addEventListener('touchend', () => {
+                ctrl.moveLeft = false;
+                ctrl.moveRight = false;
+                ctrl.tankFire = false;
+                ctrl.robotFire = false;
+                if (btnMoveLeft) btnMoveLeft.classList.remove('held');
+                if (btnMoveRight) btnMoveRight.classList.remove('held');
+                if (btnFireTank) btnFireTank.classList.remove('held');
+                if (btnFireRobot) btnFireRobot.classList.remove('held');
+                if (playerTank) playerTank.vx = 0;
+            }, { passive: true });
+            window.addEventListener('touchcancel', zeroMovementAndControls, { passive: true });
+            window.addEventListener('blur', zeroMovementAndControls);
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    zeroMovementAndControls();
+                    if (gameState === 'PLAYING') pauseGame();
+                }
+            });
+
+            window.addEventListener('keydown', e => {
+                keys[e.code] = true;
+                if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                    e.preventDefault();
+                }
+                if (e.code === 'KeyU') {
+                    if (gameState === 'PLAYING') openUpgrades('PLAYING');
+                    else if (gameState === 'UPGRADE') closeUpgrades();
+                } else if (e.code === 'KeyP' || e.code === 'Escape') {
+                    if (gameState === 'UPGRADE') closeUpgrades();
+                    else if (gameState === 'PLAYING') pauseGame();
+                    else if (gameState === 'PAUSED') resumeGame();
+                }
+            });
+
+            window.addEventListener('keyup', e => {
+                keys[e.code] = false;
+                if (['ArrowLeft', 'KeyA', 'ArrowRight', 'KeyD'].includes(e.code) && playerTank) {
+                    playerTank.vx = 0;
+                }
+            });
+
+            window.addEventListener('resize', resizeCanvas);
+
+            // আপগ্রেড বাটনসমূহ
+            if (btnUpgCannon) {
+                btnUpgCannon.addEventListener('click', e => {
+                    e.stopPropagation();
+                    const cCost = getCost('cannon');
+                    if (tokens >= cCost) {
+                        tokens -= cCost;
+                        upg.cannon += 1;
+                        audio.coin();
+                        syncHUD();
+                        refreshUpgradesUI();
+                    }
+                });
+            }
+
+            if (btnUpgArmor) {
+                btnUpgArmor.addEventListener('click', e => {
+                    e.stopPropagation();
+                    const aCost = getCost('armor');
+                    if (tokens >= aCost) {
+                        tokens -= aCost;
+                        upg.armor += 1;
+                        playerTank.maxHp += 25;
+                        playerTank.hp = playerTank.maxHp;
+                        audio.coin();
+                        syncHUD();
+                        refreshUpgradesUI();
+                    }
+                });
+            }
+
+            if (btnUpgRobot) {
+                btnUpgRobot.addEventListener('click', e => {
+                    e.stopPropagation();
+                    const rCost = getCost('robot');
+                    if (tokens >= rCost) {
+                        tokens -= rCost;
+                        upg.robot += 1;
+                        audio.coin();
+                        syncHUD();
+                        refreshUpgradesUI();
+                    }
+                });
+            }
+
+            if (btnUpgMagnet) {
+                btnUpgMagnet.addEventListener('click', e => {
+                    e.stopPropagation();
+                    const mCost = getCost('magnet');
+                    if (tokens >= mCost) {
+                        tokens -= mCost;
+                        upg.magnet += 1;
+                        audio.coin();
+                        syncHUD();
+                        refreshUpgradesUI();
+                    }
+                });
+            }
+
+            if (btnRepairNow) {
+                btnRepairNow.addEventListener('click', e => {
+                    e.stopPropagation();
+                    const repCost = getCost('repair');
+                    if (tokens >= repCost && playerTank.hp < playerTank.maxHp) {
+                        tokens -= repCost;
+                        playerTank.hp = Math.min(playerTank.maxHp, playerTank.hp + playerTank.maxHp * 0.5);
+                        audio.coin();
+                        syncHUD();
+                        refreshUpgradesUI();
+                    }
+                });
+            }
+
+            if (openUpgradeBtn) {
+                openUpgradeBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    audio.unlock();
+                    openUpgrades('PLAYING');
+                });
+            }
+
+            if (clearUpgBtn) {
+                clearUpgBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    openUpgrades('LEVEL_CLEAR');
+                });
+            }
+
+            if (pauseUpgBtn) {
+                pauseUpgBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    if (pauseOverlay) pauseOverlay.classList.add('hidden');
+                    openUpgrades('PLAYING');
+                });
+            }
+
+            if (resumeFromUpgBtn) {
+                resumeFromUpgBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    closeUpgrades();
+                });
+            }
+
+            if (pauseBtn) {
+                pauseBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    pauseGame();
+                });
+            }
+
+            if (resumeBtn) {
+                resumeBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    resumeGame();
+                });
+            }
+
+            if (restartFromPauseBtn) {
+                restartFromPauseBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    startGame();
+                });
+            }
+
+            if (muteBtn) {
+                muteBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    audio.unlock();
+                    audio.toggle();
+                });
+            }
+
+            if (startBtn) startBtn.addEventListener('click', startGame);
+            if (nextLevelBtn) nextLevelBtn.addEventListener('click', advanceLevel);
+            if (restartBtn) restartBtn.addEventListener('click', startGame);
+
+            // লোড হওয়ার সাথে সাথেই ক্যানভাস ও লাইভ অ্যানিমেশন লুপ চালু
+            resizeCanvas();
+            lastTime = performance.now();
+            window.requestAnimationFrame(animLoop);
+        })();
+    </script>
+</body>
+</html>
